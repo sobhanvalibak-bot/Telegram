@@ -34,6 +34,191 @@ jobs:
           git submodule status
           ls TMessagesProj_Modules/media
 
+      - name: Set API layer to match server
+        run: |
+          F=TMessagesProj/src/main/java/org/telegram/tgnet/TLRPC.java
+          grep -n "static final int LAYER" $F
+          sed -i 's/\(static final int LAYER = \)[0-9]\+;/\1228;/' $F
+          grep -n "static final int LAYER" $F
+
+      - name: Enable logs and add in-app LOG button
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          p = 'TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java'
+          s = open(p, encoding='utf-8').read()
+          n = len(re.findall(r'LOGS_ENABLED\s*=\s*[^;]+;', s))
+          s = re.sub(r'(LOGS_ENABLED\s*=\s*)[^;]+;', r'\1true;', s)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('BuildVars: LOGS_ENABLED patched x', n)
+          if n == 0:
+              print('::warning::LOGS_ENABLED not found in BuildVars.java')
+
+          p = 'TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java'
+          s = open(p, encoding='utf-8').read()
+          if 'SgramDebug.install' not in s:
+              i = s.find('public void onCreate()')
+              if i < 0:
+                  print('ERROR: onCreate() not found in ApplicationLoader.java'); sys.exit(1)
+              k = '.onCreate();'
+              j = s.find('super.onCreate();', i)
+              if j < 0:
+                  print('ERROR: super.onCreate() not found'); sys.exit(1)
+              j += len('super.onCreate();')
+              s = s[:j] + '\n        SgramDebug.install(this);' + s[j:]
+              open(p, 'w', encoding='utf-8').write(s)
+          print('ApplicationLoader patched')
+          PY
+          cat > TMessagesProj/src/main/java/org/telegram/messenger/SgramDebug.java <<'JAVA'
+          package org.telegram.messenger;
+
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.app.Application;
+          import android.content.ClipData;
+          import android.content.ClipboardManager;
+          import android.content.Context;
+          import android.content.DialogInterface;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.util.TypedValue;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.widget.FrameLayout;
+          import android.widget.ScrollView;
+          import android.widget.TextView;
+          import android.widget.Toast;
+
+          import java.io.BufferedReader;
+          import java.io.InputStreamReader;
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class SgramDebug {
+
+              private static final String BTN_TAG = "sgram_debug_btn";
+
+              public static void install(Application app) {
+                  app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                      @Override public void onActivityCreated(Activity a, Bundle b) {}
+                      @Override public void onActivityStarted(Activity a) {}
+                      @Override public void onActivityResumed(Activity a) { addButton(a); }
+                      @Override public void onActivityPaused(Activity a) {}
+                      @Override public void onActivityStopped(Activity a) {}
+                      @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+                      @Override public void onActivityDestroyed(Activity a) {}
+                  });
+              }
+
+              private static int dp(Context c, float v) {
+                  return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics());
+              }
+
+              private static void addButton(final Activity a) {
+                  try {
+                      View decorView = a.getWindow().getDecorView();
+                      if (!(decorView instanceof FrameLayout)) return;
+                      FrameLayout decor = (FrameLayout) decorView;
+                      if (decor.findViewWithTag(BTN_TAG) != null) return;
+                      TextView b = new TextView(a);
+                      b.setTag(BTN_TAG);
+                      b.setText("LOG");
+                      b.setTextColor(Color.WHITE);
+                      b.setTextSize(12);
+                      b.setTypeface(Typeface.DEFAULT_BOLD);
+                      b.setGravity(Gravity.CENTER);
+                      GradientDrawable bg = new GradientDrawable();
+                      bg.setColor(0xCCD32F2F);
+                      bg.setCornerRadius(dp(a, 18));
+                      b.setBackground(bg);
+                      b.setOnClickListener(new View.OnClickListener() {
+                          @Override public void onClick(View v) { show(a, false); }
+                      });
+                      FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(a, 48), dp(a, 36), Gravity.BOTTOM | Gravity.END);
+                      lp.setMargins(0, 0, dp(a, 10), dp(a, 120));
+                      decor.addView(b, lp);
+                  } catch (Throwable ignore) {
+                  }
+              }
+
+              private static String collect(boolean errorsOnly) {
+                  StringBuilder sb = new StringBuilder();
+                  sb.append("Device: ").append(Build.MODEL).append(" / SDK ").append(Build.VERSION.SDK_INT).append('\n');
+                  sb.append("Client layer: ").append(org.telegram.tgnet.TLRPC.LAYER).append('\n');
+                  sb.append("LOGS_ENABLED: ").append(BuildVars.LOGS_ENABLED).append('\n');
+                  sb.append("Filter: ").append(errorsOnly ? "errors/warnings" : "all").append("\n----\n");
+                  try {
+                      Process p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-v", "time", "-t", "3000"});
+                      BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+                      List<String> lines = new ArrayList<>();
+                      String line;
+                      while ((line = r.readLine()) != null) {
+                          if (errorsOnly && !(line.contains(" E/") || line.contains(" W/") || line.contains("Exception"))) {
+                              continue;
+                          }
+                          lines.add(line);
+                      }
+                      int from = Math.max(0, lines.size() - 400);
+                      for (int i = from; i < lines.size(); i++) {
+                          sb.append(lines.get(i)).append('\n');
+                      }
+                      if (lines.isEmpty()) {
+                          sb.append("(no log lines)\n");
+                      }
+                  } catch (Throwable t) {
+                      sb.append("logcat failed: ").append(t).append('\n');
+                  }
+                  return sb.toString();
+              }
+
+              private static void show(final Activity a, final boolean errorsOnly) {
+                  final String text = collect(errorsOnly);
+                  final ScrollView sv = new ScrollView(a);
+                  sv.setBackgroundColor(0xFF101418);
+                  TextView tv = new TextView(a);
+                  tv.setText(text);
+                  tv.setTextColor(0xFFE0E0E0);
+                  tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
+                  tv.setTypeface(Typeface.MONOSPACE);
+                  tv.setTextIsSelectable(true);
+                  int pad = dp(a, 8);
+                  tv.setPadding(pad, pad, pad, pad);
+                  sv.addView(tv);
+                  sv.post(new Runnable() {
+                      @Override public void run() { sv.fullScroll(View.FOCUS_DOWN); }
+                  });
+                  new AlertDialog.Builder(a)
+                          .setView(sv)
+                          .setPositiveButton("Copy", new DialogInterface.OnClickListener() {
+                              @Override public void onClick(DialogInterface d, int w) {
+                                  ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
+                                  cm.setPrimaryClip(ClipData.newPlainText("sgram-log", text));
+                                  Toast.makeText(a, "Copied", Toast.LENGTH_SHORT).show();
+                              }
+                          })
+                          .setNegativeButton("Share", new DialogInterface.OnClickListener() {
+                              @Override public void onClick(DialogInterface d, int w) {
+                                  Intent i = new Intent(Intent.ACTION_SEND);
+                                  i.setType("text/plain");
+                                  i.putExtra(Intent.EXTRA_TEXT, text);
+                                  a.startActivity(Intent.createChooser(i, "Share log"));
+                              }
+                          })
+                          .setNeutralButton(errorsOnly ? "All" : "Errors", new DialogInterface.OnClickListener() {
+                              @Override public void onClick(DialogInterface d, int w) {
+                                  show(a, !errorsOnly);
+                              }
+                          })
+                          .show();
+              }
+          }
+          JAVA
+          grep -n "SgramDebug" TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
+
       - name: Set unique package name
         run: |
           PKG=org.sgram.messenger
