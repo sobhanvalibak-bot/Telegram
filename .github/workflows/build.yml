@@ -16,34 +16,57 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx6g"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
+
+      - name: Set unique package name
+        run: |
+          PKG=org.sgram.messenger
+          echo "--- before ---"
+          grep -n "APP_PACKAGE" gradle.properties || true
+          if grep -q '^APP_PACKAGE=' gradle.properties; then
+            sed -i "s|^APP_PACKAGE=.*|APP_PACKAGE=$PKG|" gradle.properties
+          else
+            echo "APP_PACKAGE=$PKG" >> gradle.properties
+          fi
+          for f in $(find . -name google-services.json -not -path '*/build/*'); do
+            sed -i "s|\"package_name\": *\"[^\"]*\"|\"package_name\": \"$PKG\"|g" "$f"
+            echo "patched $f"
+          done
+          echo "--- after ---"
+          grep -n "APP_PACKAGE" gradle.properties
 
       - name: Free disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk/25* /usr/local/lib/android/sdk/ndk/26* || true
           df -h /
 
-      - name: Branding (app name and icon)
+      - name: Branding - app name
         run: |
-          # 1) App name: change AppName in every values*/strings.xml
           for f in $(grep -rl 'name="AppName"' TMessagesProj/src/main/res/values*/strings.xml); do
             sed -i 's|<string name="AppName">[^<]*</string>|<string name="AppName">Sgram</string>|' "$f"
           done
-          grep -rn 'name="AppName"' TMessagesProj/src/main/res/values/strings.xml
+          grep -rn 'name="AppName"' TMessagesProj/src/main/res/values/strings.xml || true
 
-          # 2) Icon: needs branding/icon.png in the repo
-          if [ -f branding/icon.png ]; then
-            pip install pillow
-            python3 - <<'PY'
+      - name: Branding - icon (non-fatal)
+        continue-on-error: true
+        run: |
+          if [ ! -f branding/icon.png ]; then
+            echo "branding/icon.png not found, keeping default icon"
+            exit 0
+          fi
+          pip install pillow
+          python3 - <<'PY'
+          import os
           from PIL import Image, ImageDraw
           src = Image.open("branding/icon.png").convert("RGBA")
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
           for d, s in sizes.items():
               out = "TMessagesProj/src/main/res/mipmap-%s" % d
+              os.makedirs(out, exist_ok=True)
               im = src.resize((s, s), Image.LANCZOS)
               im.save(out + "/ic_launcher.png")
               mask = Image.new("L", (s * 4, s * 4), 0)
@@ -53,11 +76,7 @@ jobs:
               rnd.putalpha(mask)
               rnd.save(out + "/ic_launcher_round.png")
           PY
-            # remove adaptive-icon xmls so the PNGs are used
-            find TMessagesProj TMessagesProj_App -path '*/res/mipmap-anydpi*' \( -name 'ic_launcher.xml' -o -name 'ic_launcher_round.xml' \) -print -delete
-          else
-            echo "branding/icon.png not found, keeping default icon"
-          fi
+          find TMessagesProj TMessagesProj_App -path '*/res/mipmap-anydpi*' \( -name 'ic_launcher.xml' -o -name 'ic_launcher_round.xml' \) -print -delete || true
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -68,7 +87,9 @@ jobs:
       - name: Install Android SDK parts
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKM" --licenses > /dev/null || true
+          set +o pipefail
+          yes | "$SDKM" --licenses > /dev/null
+          set -o pipefail
           "$SDKM" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Set up Gradle
@@ -77,10 +98,20 @@ jobs:
       - name: Build APK
         run: |
           chmod +x ./gradlew
-          ./gradlew :TMessagesProj_App:assembleAfatRelease --no-daemon --stacktrace
+          ./gradlew :TMessagesProj_App:assembleAfatRelease --no-daemon --stacktrace --console=plain
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: sgram-apk
           path: TMessagesProj_App/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+
+      - name: Upload build reports (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          path: |
+            **/build/reports/**
+          if-no-files-found: ignore
