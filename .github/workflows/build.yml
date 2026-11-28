@@ -19,8 +19,20 @@ jobs:
     env:
       GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx6g"
     steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk/25* /usr/local/lib/android/sdk/ndk/26* || true
+          df -h /
+
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Check submodules
+        run: |
+          git submodule status
+          ls TMessagesProj_Modules/media
 
       - name: Set unique package name
         run: |
@@ -38,11 +50,6 @@ jobs:
           done
           echo "--- after ---"
           grep -n "APP_PACKAGE" gradle.properties
-
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk/25* /usr/local/lib/android/sdk/ndk/26* || true
-          df -h /
 
       - name: Branding - app name
         run: |
