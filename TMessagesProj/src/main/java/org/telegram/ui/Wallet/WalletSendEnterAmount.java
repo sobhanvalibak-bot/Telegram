@@ -1156,6 +1156,7 @@ public class WalletSendEnterAmount extends UniversalFragment implements Notifica
             @Override
             public void afterTextChanged(Editable s) {
                 updateAmount();
+                updateBalance();
             }
         });
         if (initAmount > 0) {
@@ -1458,7 +1459,11 @@ public class WalletSendEnterAmount extends UniversalFragment implements Notifica
             wallet.isGaslessAvailable() &&
             !(GramWallet.addressEquals(wallet.getAddress(), getAddress())) &&
             (recipientUser != null && TextUtils.isEmpty(recipientDomain))
-        ) return;
+        ) {
+            fee = getGramNanoAmount() * 2 / 100;
+            updateBalance();
+            return;
+        }
         wallet.emulateSend(getAddress(), 0, comment, comment_encrypted ? getPublicKey() : null, (transaction, error) -> {
             if (transaction != null) {
                 fee = transaction.fee;
@@ -2203,7 +2208,9 @@ public class WalletSendEnterAmount extends UniversalFragment implements Notifica
         final GramWallet wallet = GramWallet.getInstance(currentAccount);
         balanceView.setText(LocaleController.formatSpannable(R.string.WalletBalanceAmount, GramWallet.formatGramsBalanceWithUnit(wallet.getBalance(), false)));
         hasEnteredAmount |= amountEdit != null && !TextUtils.isEmpty(amountEdit.getText());
-        final boolean showFee = !(wallet.isGaslessAvailable() && !GramWallet.addressEquals(wallet.getAddress(), getAddress())) && hasEnteredAmount;
+        final boolean sgInternal = recipientUser != null && TextUtils.isEmpty(recipientDomain);
+        if (sgInternal) fee = getGramNanoAmount() * 2 / 100;
+        final boolean showFee = (sgInternal || !(wallet.isGaslessAvailable() && !GramWallet.addressEquals(wallet.getAddress(), getAddress()))) && hasEnteredAmount;
         if (showFee) {
             if (fee >= 0) {
                 feeView.setText(LocaleController.formatSpannable(R.string.WalletNetworkFeeAmount, GramWallet.formatGramsWithUnit(fee)));
