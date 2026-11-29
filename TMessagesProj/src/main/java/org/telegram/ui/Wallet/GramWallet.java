@@ -753,6 +753,15 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
         onWalletPageUpdate();
     }
 
+    private static String sgramHash(long id) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest(("sgram-tx:" + id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : h) sb.append(String.format(java.util.Locale.ROOT, "%02x", b));
+            return sb.toString();
+        } catch (Exception e) { return ""; }
+    }
+
     private boolean isValidMessageHash(String hash) {
         if (TextUtils.isEmpty(hash)) return false;
         return transactionHashKey(hash) != null;
@@ -1663,18 +1672,19 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
         whenReady(() -> {
             final Runnable runnable = () -> {
                 log("send " + address + ": ready, get secret phrase");
-                getSecretPhrase((phrase, error) -> {
+                final boolean internal = collectible == null && raw == null && user != null;
+ final Utilities.Callback2<SecretPhrase, String> sgBody = (phrase, error) -> {
                     if (error != null) {
                         if (whenSent != null) whenSent.run(error);
                         else BulletinFactory.showError(error);
                         return;
                     }
-                    if (phrase == null) {
+                    if (phrase == null && !internal) {
                         if (whenSent != null) whenSent.run("NULL_ERROR");
                         else BulletinFactory.showError("NULL_ERROR");
                         return;
                     }
-                    if (engine == null) {
+                    if (engine == null && !internal) {
                         if (whenSent != null) whenSent.run("NULL_ENGINE");
                         else BulletinFactory.showError("NULL_ENGINE");
                         return;
@@ -1787,10 +1797,17 @@ public class GramWallet implements GramWalletStreaming.IGramWalletStreamingSubsc
                     } else if (collectible != null) {
                         engine.prepareSendNFT(phrase, address, collectible.address, comment,
                                 (transfer, prepareError) -> onPrepared.run(transfer, null, prepareError));
+                    } else if (internal) {
+                        final TL_wallet.sendTransfer sgT = new TL_wallet.sendTransfer();
+                        sgT.data_normal = ("SGRAM1|" + amount + "|" + (comment == null ? "" : comment)).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                        sgT.data_gasless = null;
+                        sgT.normalMessageBodyHash = sgramHash(random_id);
+                        onPrepared.run(sgT, null, null);
                     } else {
                         engine.prepareSend(phrase, address, amount, comment, comment_recipient_public_key, relayer_address, onPrepared);
                     }
-                });
+                };
+                if (internal) sgBody.run(null, null); else getSecretPhrase(sgBody);
             };
             if (needsPasscode() && !needsFingerprint()) {
                 log("send " + address + ": asking passcode");

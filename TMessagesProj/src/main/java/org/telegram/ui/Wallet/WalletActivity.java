@@ -715,7 +715,7 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
             wallet.makeSureSecretPhraseBackedUpLocally(false, false, error -> {
                 sendButton.setLoading(false);
                 if ("NO_LOCAL_BACKUP".equalsIgnoreCase(error)) {
-                    presentFragment(new WalletImportFragment().setMatchPublicKey(wallet.getPublicKey()));
+                    presentFragment(new WalletSendSelectSender());
                     return;
                 } else if (error != null) {
                     BulletinFactory.of(WalletActivity.this).showForError(error);
