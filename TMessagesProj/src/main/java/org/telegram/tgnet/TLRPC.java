@@ -65380,11 +65380,11 @@ public class TLRPC {
         }
 
         public void serializeToStream(OutputSerializedData stream) {
-            stream.writeInt32(constructor);
+            stream.writeInt32(0x3BD4B7C2);
 
             flags = setFlag(flags, FLAG_5, monoforum_peer_id != null);
             flags = setFlag(flags, FLAG_7, poll_option != null);
-            flags = setFlag(flags, FLAG_8, quote_rich != null);
+            flags = setFlag(flags, FLAG_8, false);
 
             stream.writeInt32(flags);
             stream.writeInt32(reply_to_msg_id);
