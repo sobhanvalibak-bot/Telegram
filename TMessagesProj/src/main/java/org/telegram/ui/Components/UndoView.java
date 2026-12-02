@@ -804,7 +804,7 @@ public class UndoView extends FrameLayout implements Theme.Colorable {
                     builder.replace(index2, index2 + 2, "");
                     builder.replace(index1, index1 + 2, "");
                     try {
-                        builder.setSpan(new URLSpanNoUnderline("tg://openmessage?user_id=" + UserConfig.getInstance(currentAccount).getClientUserId()), index1, index2 - 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        builder.setSpan(new URLSpanNoUnderline("sg://openmessage?user_id=" + UserConfig.getInstance(currentAccount).getClientUserId()), index1, index2 - 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     } catch (Exception e) {
                         FileLog.e(e);
                     }
@@ -1317,7 +1317,7 @@ public class UndoView extends FrameLayout implements Theme.Colorable {
             if (index1 >= 0 && index2 >= 0 && index1 != index2) {
                 builder.replace(index2, index2 + 1, "");
                 builder.replace(index1, index1 + 1, "");
-                builder.setSpan(new URLSpanNoUnderline("tg://settings/folders"), index1, index2 - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                builder.setSpan(new URLSpanNoUnderline("sg://settings/folders"), index1, index2 - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             subinfoTextView.setText(builder);
             subinfoTextView.setVisibility(VISIBLE);
@@ -1422,7 +1422,7 @@ public class UndoView extends FrameLayout implements Theme.Colorable {
             if (index1 >= 0 && index2 >= 0 && index1 != index2) {
                 builder.replace(index2, index2 + 1, "");
                 builder.replace(index1, index1 + 1, "");
-                builder.setSpan(new URLSpanNoUnderline("tg://settings/themes"), index1, index2 - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                builder.setSpan(new URLSpanNoUnderline("sg://settings/themes"), index1, index2 - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             subinfoTextView.setText(builder);
             subinfoTextView.setVisibility(VISIBLE);

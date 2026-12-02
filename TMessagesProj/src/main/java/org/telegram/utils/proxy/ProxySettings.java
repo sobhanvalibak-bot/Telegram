@@ -103,14 +103,14 @@ public final class ProxySettings {
         StringBuilder url;
         switch (type) {
             case MTPROTO:
-                url = new StringBuilder("https://t.me/proxy?");
+                url = new StringBuilder("https://s.me/proxy?");
                 break;
             case WEB:
-                url = new StringBuilder("https://t.me/webproxy?");
+                url = new StringBuilder("https://s.me/webproxy?");
                 break;
             case SOCKS5:
             default:
-                url = new StringBuilder("https://t.me/socks?");
+                url = new StringBuilder("https://s.me/socks?");
                 break;
         }
 
@@ -235,7 +235,7 @@ public final class ProxySettings {
                 }
 
                 host = host.toLowerCase();
-                if (!host.equals("telegram.me") && !host.equals("t.me") && !host.equals("telegram.dog")) {
+                if (!host.equals("telegram.me") && !host.equals("s.me") && !host.equals("telegram.dog")) {
                     return null;
                 }
 
@@ -253,14 +253,14 @@ public final class ProxySettings {
                 } else {
                     return null;
                 }
-            } else if (scheme.equalsIgnoreCase("tg")) {
+            } else if (scheme.equalsIgnoreCase("sg")) {
                 String url = uri.toString();
 
-                if (url.startsWith("tg://socks") || url.startsWith("tg:socks")) {
+                if (url.startsWith("sg://socks") || url.startsWith("sg:socks")) {
                     type = Type.SOCKS5;
-                } else if (url.startsWith("tg://proxy") || url.startsWith("tg:proxy")) {
+                } else if (url.startsWith("sg://proxy") || url.startsWith("sg:proxy")) {
                     type = Type.MTPROTO;
-                } else if (url.startsWith("tg://webproxy") || url.startsWith("tg:webproxy")) {
+                } else if (url.startsWith("sg://webproxy") || url.startsWith("sg:webproxy")) {
                     type = Type.WEB;
                 } else {
                     return null;
@@ -271,7 +271,7 @@ public final class ProxySettings {
                     return null;
                 }
 
-                uri = Uri.parse("tg://telegram.org/" + url.substring(queryIndex));
+                uri = Uri.parse("sg://telegram.org/" + url.substring(queryIndex));
             } else {
                 return null;
             }

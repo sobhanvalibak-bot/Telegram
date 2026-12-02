@@ -337,7 +337,7 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
                         if (!TextUtils.isEmpty(username)) {
                             if (chatbots.length() > 0) chatbots.append(", ");
                             SpannableStringBuilder link = new SpannableStringBuilder("@").append(username);
-                            link.setSpan(new URLSpanNoUnderline("https://t.me/" + username), 0, link.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                            link.setSpan(new URLSpanNoUnderline("https://s.me/" + username), 0, link.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                             chatbots.append(link);
                         } else {
                             chatbots.append(UserObject.getUserName(botUser));
@@ -1310,7 +1310,7 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
                 this.error = null;
                 AndroidUtilities.runOnUIThread(() -> {
                     try {
-                        String code = link.substring("tg://login?token=".length());
+                        String code = link.substring("sg://login?token=".length());
                         code = code.replaceAll("\\/", "_");
                         code = code.replaceAll("\\+", "-");
                         byte[] token = Base64.decode(code, Base64.URL_SAFE);
