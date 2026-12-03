@@ -2280,7 +2280,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
 
     private void processDone() {
         if (type == TYPE_KICKED) {
-            if (currentChat.creator && !ChatObject.isChannel(currentChat) && (selectedSlowmode != initialSlowmode || enablePrice) && info != null) {
+            if (false /*SGRAM_NOMEGA*/ && currentChat.creator && !ChatObject.isChannel(currentChat) && (selectedSlowmode != initialSlowmode || enablePrice) && info != null) {
                 MessagesController.getInstance(currentAccount).convertToMegaGroup(getParentActivity(), chatId, this, param -> {
                     if (param != 0) {
                         chatId = param;

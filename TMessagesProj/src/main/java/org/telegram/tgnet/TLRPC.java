@@ -52886,6 +52886,25 @@ public class TLRPC {
         }
     }
 
+    public static class TL_messages_editChatCreator extends TLObject {
+        public static final int constructor = 0xf743b857;
+
+        public InputPeer peer;
+        public InputUser user_id;
+        public InputCheckPasswordSRP password;
+
+        public TLObject deserializeResponse(InputSerializedData stream, int constructor, boolean exception) {
+            return Updates.TLdeserialize(stream, constructor, exception);
+        }
+
+        public void serializeToStream(OutputSerializedData stream) {
+            stream.writeInt32(constructor);
+            peer.serializeToStream(stream);
+            user_id.serializeToStream(stream);
+            password.serializeToStream(stream);
+        }
+    }
+
     public static class TL_channels_editLocation extends TLObject {
         public static final int constructor = 0x58e63f6d;
 

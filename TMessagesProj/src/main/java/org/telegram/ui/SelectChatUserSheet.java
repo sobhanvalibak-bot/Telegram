@@ -553,7 +553,7 @@ public class SelectChatUserSheet extends BottomSheetWithRecyclerListView {
         if (context == null) {
             return;
         }
-        if (srp != null && !ChatObject.isChannel(chat)) {
+        if (false) {
             final BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
             if (lastFragment == null) return;
             MessagesController.getInstance(currentAccount).convertToMegaGroup(context, chat.id, lastFragment, param -> {
@@ -562,6 +562,24 @@ public class SelectChatUserSheet extends BottomSheetWithRecyclerListView {
                     initTransfer(user, srp, passwordFragment);
                 }
             });
+            return;
+        }
+        if (!ChatObject.isChannel(chat)) { /*SGRAM_NOMEGA*/
+            final TLRPC.TL_messages_editChatCreator sgReq = new TLRPC.TL_messages_editChatCreator();
+            sgReq.peer = MessagesController.getInstance(currentAccount).getInputPeer(-chat.id);
+            sgReq.user_id = MessagesController.getInstance(currentAccount).getInputUser(user);
+            sgReq.password = new TLRPC.TL_inputCheckPasswordEmpty();
+            ConnectionsManager.getInstance(currentAccount).sendRequest(sgReq, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                button.setLoading(false);
+                if (error != null) {
+                    android.widget.Toast.makeText(org.telegram.messenger.ApplicationLoader.applicationContext, String.valueOf(error.text), android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (response instanceof TLRPC.Updates) {
+                    MessagesController.getInstance(currentAccount).processUpdates((TLRPC.Updates) response, false);
+                }
+                dismiss();
+            }));
             return;
         }
         final TLRPC.TL_channels_editCreator req = new TLRPC.TL_channels_editCreator();

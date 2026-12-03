@@ -2127,7 +2127,7 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
             progressDialog.show();
             return;
         }
-        if (!ChatObject.isChannel(currentChat) && (!historyHidden || forum)) {
+        if (false /*SGRAM_NOMEGA*/) {
             getMessagesController().convertToMegaGroup(getParentActivity(), chatId, this, param -> {
                 if (param == 0) {
                     donePressed = false;

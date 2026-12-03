@@ -1120,7 +1120,7 @@ public class ChatRightsEditActivity extends BaseFragment implements Notification
         if (getParentActivity() == null) {
             return;
         }
-        if (srp != null && !ChatObject.isChannel(currentChat)) {
+        if (false) {
             MessagesController.getInstance(currentAccount).convertToMegaGroup(getParentActivity(), chatId, this, param -> {
                 if (param != 0) {
                     chatId = param;
@@ -1128,6 +1128,23 @@ public class ChatRightsEditActivity extends BaseFragment implements Notification
                     initTransfer(srp, passwordFragment);
                 }
             });
+            return;
+        }
+        if (!ChatObject.isChannel(currentChat)) { /*SGRAM_NOMEGA*/
+            final TLRPC.TL_messages_editChatCreator sgReq = new TLRPC.TL_messages_editChatCreator();
+            sgReq.peer = getMessagesController().getInputPeer(-chatId);
+            sgReq.user_id = getMessagesController().getInputUser(currentUser);
+            sgReq.password = new TLRPC.TL_inputCheckPasswordEmpty();
+            getConnectionsManager().sendRequest(sgReq, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                if (error != null) {
+                    android.widget.Toast.makeText(org.telegram.messenger.ApplicationLoader.applicationContext, String.valueOf(error.text), android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (response instanceof TLRPC.Updates) {
+                    getMessagesController().processUpdates((TLRPC.Updates) response, false);
+                }
+                finishFragment();
+            }));
             return;
         }
         TLRPC.TL_channels_editCreator req = new TLRPC.TL_channels_editCreator();
@@ -1534,7 +1551,7 @@ public class ChatRightsEditActivity extends BaseFragment implements Notification
         if (loading) {
             return;
         }
-        if (!ChatObject.isChannel(currentChat) && (currentType == TYPE_BANNED || currentType == TYPE_ADMIN && (!isDefaultAdminRights() || rankRow != -1 && currentRank.codePointCount(0, currentRank.length()) <= MAX_RANK_LENGTH) || currentType == TYPE_ADD_BOT && (currentRank != null || !isDefaultAdminRights()))) {
+        if (false /*SGRAM_NOMEGA*/ && (currentType == TYPE_BANNED || currentType == TYPE_ADMIN && (!isDefaultAdminRights() || rankRow != -1 && currentRank.codePointCount(0, currentRank.length()) <= MAX_RANK_LENGTH) || currentType == TYPE_ADD_BOT && (currentRank != null || !isDefaultAdminRights()))) {
             MessagesController.getInstance(currentAccount).convertToMegaGroup(getParentActivity(), chatId, this, param -> {
                 if (param != 0) {
                     chatId = param;
