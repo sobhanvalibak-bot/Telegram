@@ -714,6 +714,12 @@ public class ConnectionsManager extends BaseController {
 
         native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
         checkConnection();
+        // Sgram: سرور انتخاب‌شده در Settings > Server (tgnet.dat آدرس قدیمی را نگه می‌دارد)
+        if (preferences.contains("sg_server_ip")) {
+            for (int sgDc = 1; sgDc <= 5; sgDc++) {
+                applyDatacenterAddress(sgDc, preferences.getString("sg_server_ip", "192.168.1.4"), preferences.getInt("sg_server_port", 10443));
+            }
+        }
     }
 
     public static void setLangCode(String langCode) {
